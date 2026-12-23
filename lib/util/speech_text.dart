@@ -40,6 +40,26 @@ String itemSpeech(VaultItem item, {bool includeSecrets = false}) {
         parts.add('Authenticator for ${item.totp!.displayLabel}');
       }
       break;
+    case VaultItemKind.card:
+      final card = item.card;
+      if (card != null) {
+        final label = card.brand.trim().isEmpty ? 'Card' : card.brand.trim();
+        parts.add(label);
+        if (card.holderName.trim().isNotEmpty) {
+          parts.add('Cardholder ${card.holderName.trim()}');
+        }
+        final masked = card.maskedNumber;
+        if (masked.isNotEmpty) {
+          parts.add('Ending ${masked.split(' ').last}');
+        }
+        if (includeSecrets && card.number.trim().isNotEmpty) {
+          parts.add('Card number ${card.number.trim()}');
+        }
+        if (includeSecrets && card.securityCode.trim().isNotEmpty) {
+          parts.add('Security code ${card.securityCode.trim()}');
+        }
+      }
+      break;
   }
 
   if (item.hasTotp) {

@@ -36,6 +36,9 @@ class ItemDetailSheet extends StatefulWidget {
 class _ItemDetailSheetState extends State<ItemDetailSheet> {
   bool _revealPassword = false;
   bool _revealSecret = false;
+  bool _revealCardNumber = false;
+  bool _revealCardSecurityCode = false;
+  bool _revealCardPin = false;
 
   VaultItem get item => widget.item;
 
@@ -184,6 +187,93 @@ class _ItemDetailSheetState extends State<ItemDetailSheet> {
                         ? null
                         : () => _copy(item.url, 'Website', seconds),
                   ),
+                  if (item.notes.trim().isNotEmpty)
+                    _DetailRow(
+                      label: 'Notes',
+                      value: item.notes,
+                      icon: Icons.notes_rounded,
+                    ),
+                ],
+                if (item.isCard && item.card != null) ...[
+                  _DetailRow(
+                    label: 'Cardholder name',
+                    value: item.card!.holderName,
+                    icon: Icons.person_outline_rounded,
+                    onCopy: item.card!.holderName.trim().isEmpty
+                        ? null
+                        : () => _copy(
+                            item.card!.holderName,
+                            'Cardholder name',
+                            seconds,
+                          ),
+                  ),
+                  _DetailRow(
+                    label: 'Card number',
+                    value: item.card!.number,
+                    icon: Icons.credit_card_rounded,
+                    monospace: true,
+                    obscured: !_revealCardNumber,
+                    onReveal: () =>
+                        setState(() => _revealCardNumber = !_revealCardNumber),
+                    onCopy: item.card!.number.trim().isEmpty
+                        ? null
+                        : () =>
+                              _copy(item.card!.number, 'Card number', seconds),
+                  ),
+                  _DetailRow(
+                    label: 'Expiry date',
+                    value: item.card!.expiryLabel,
+                    icon: Icons.calendar_today_rounded,
+                    onCopy: item.card!.expiryLabel.isEmpty
+                        ? null
+                        : () => _copy(
+                            item.card!.expiryLabel,
+                            'Expiry date',
+                            seconds,
+                          ),
+                  ),
+                  _DetailRow(
+                    label: 'Security code',
+                    value: item.card!.securityCode,
+                    icon: Icons.lock_outline_rounded,
+                    monospace: true,
+                    obscured: !_revealCardSecurityCode,
+                    onReveal: item.card!.securityCode.trim().isEmpty
+                        ? null
+                        : () => setState(
+                            () => _revealCardSecurityCode =
+                                !_revealCardSecurityCode,
+                          ),
+                    onCopy: item.card!.securityCode.trim().isEmpty
+                        ? null
+                        : () => _copy(
+                            item.card!.securityCode,
+                            'Security code',
+                            seconds,
+                          ),
+                  ),
+                  _DetailRow(
+                    label: 'PIN',
+                    value: item.card!.pin,
+                    icon: Icons.dialpad_rounded,
+                    monospace: true,
+                    obscured: !_revealCardPin,
+                    onReveal: item.card!.pin.trim().isEmpty
+                        ? null
+                        : () =>
+                              setState(() => _revealCardPin = !_revealCardPin),
+                    onCopy: item.card!.pin.trim().isEmpty
+                        ? null
+                        : () => _copy(item.card!.pin, 'PIN', seconds),
+                  ),
+                  if (item.card!.brand.trim().isNotEmpty)
+                    _DetailRow(
+                      label: 'Card network',
+                      value: item.card!.brand,
+                      icon: Icons.account_balance_rounded,
+                      onCopy: () =>
+                          _copy(item.card!.brand, 'Card network', seconds),
+                    ),
                   if (item.notes.trim().isNotEmpty)
                     _DetailRow(
                       label: 'Notes',
@@ -611,6 +701,10 @@ class _KindBadge extends StatelessWidget {
       VaultItemKind.totp => (
         Icons.shield_moon_rounded,
         const Color(0xFFFFC46B),
+      ),
+      VaultItemKind.card => (
+        Icons.credit_card_rounded,
+        const Color(0xFF7DD3FC),
       ),
     };
     return Container(

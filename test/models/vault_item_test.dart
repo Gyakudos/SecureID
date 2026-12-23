@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:secure_id/models/card_data.dart';
 import 'package:secure_id/models/totp.dart';
 import 'package:secure_id/models/vault_data.dart';
 import 'package:secure_id/models/vault_item.dart';
@@ -92,7 +93,33 @@ void main() {
     expect(data.totpCount, 2);
   });
 
-  test('search matches TOTP and passkey fields', () {
+  test('round-trips card data', () {
+    final item = VaultItem.newCard()
+      ..title = 'Personal Visa'
+      ..card = CardData(
+        holderName: 'Alice Example',
+        number: '4111 1111 1111 4242',
+        expiryMonth: '12',
+        expiryYear: '2030',
+        securityCode: '123',
+        pin: '4321',
+        brand: 'Visa',
+      )
+      ..notes = 'Main card';
+
+    final restored = VaultItem.fromJson(item.toJson());
+    expect(restored.kind, VaultItemKind.card);
+    expect(restored.card!.holderName, 'Alice Example');
+    expect(restored.card!.number, '4111 1111 1111 4242');
+    expect(restored.card!.expiryLabel, '12/30');
+    expect(restored.card!.maskedNumber, '•••• 4242');
+    expect(restored.card!.securityCode, '123');
+    expect(restored.card!.pin, '4321');
+    expect(restored.card!.brand, 'Visa');
+    expect(restored.subtitle, 'Visa •••• 4242');
+  });
+
+  test('search matches TOTP, passkey and card fields', () {
     final totp = VaultItem.newTotp()
       ..title = 'Mail'
       ..totp!.issuer = 'Example Corp'
@@ -105,6 +132,17 @@ void main() {
       ..title = 'Bank'
       ..passkey!.relyingPartyId = 'bank.example';
     expect(passkey.matches('bank.example'), isTrue);
+
+    final card = VaultItem.newCard()
+      ..title = 'Wallet'
+      ..card = CardData(
+        holderName: 'Alice Example',
+        number: '5555 5555 5555 4444',
+        brand: 'Mastercard',
+      );
+    expect(card.matches('alice example'), isTrue);
+    expect(card.matches('mastercard'), isTrue);
+    expect(card.matches('4444'), isTrue);
   });
 
   test('settings survive a JSON round-trip', () {

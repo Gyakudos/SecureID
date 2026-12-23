@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:secure_id/models/card_data.dart';
 import 'package:secure_id/models/passkey.dart';
 import 'package:secure_id/models/totp.dart';
 import 'package:secure_id/models/vault_item.dart';
@@ -161,5 +162,33 @@ void main() {
     await tester.tap(block('CREDENTIAL ID'));
     await tester.pump();
     expect(clipboard, 'credential-abc');
+  });
+
+  testWidgets('tapping a card block copies that field', (tester) async {
+    await pumpSheet(
+      tester,
+      VaultItem(
+        id: 'card-1',
+        kind: VaultItemKind.card,
+        title: 'Personal Visa',
+        card: CardData(
+          holderName: 'Alice Example',
+          number: '4111111111114242',
+          expiryMonth: '12',
+          expiryYear: '2030',
+          securityCode: '123',
+          brand: 'Visa',
+        ),
+      ),
+    );
+
+    await tester.tap(block('CARD NUMBER'));
+    await tester.pump();
+    expect(clipboard, '4111111111114242');
+    expect(find.textContaining('Card number copied'), findsOneWidget);
+
+    await tester.tap(block('CARDHOLDER NAME'));
+    await tester.pump();
+    expect(clipboard, 'Alice Example');
   });
 }

@@ -14,8 +14,12 @@ exported earlier.
 
 - **Logins** — title, username, password, website, notes and tags, plus an
   optional **2FA** secret shown inline on the login card.
+- **Cards** — cardholder name, card number, expiry date, security code, PIN,
+  optional network/bank and notes. Sensitive fields stay hidden until revealed
+  and copy as tap-to-copy blocks.
 - **Tap-to-copy blocks** — every value in an item opens as a labelled block:
-  Username, Password, Website, the live 2FA code and each passkey field. Tap the
+  Username, Password, Website, the live 2FA code, card fields and each
+  passkey field. Tap the
   block (or its Copy pill) to copy that value; the clipboard clears after the
   configured delay. Passwords stay hidden until **Show** is tapped.
 - **Passkeys** — relying party, account, credential ID, user handle, COSE
@@ -190,7 +194,7 @@ winget install --id NSIS.NSIS -e
 powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1 -BuildFirst
 ```
 
-The result is `dist\SecureID-Setup-1.2.52.exe`. It is a per-user installer: it
+The result is `dist\SecureID-Setup-1.2.56.exe`. It is a per-user installer: it
 does **not** require administrator rights and installs to
 `%LOCALAPPDATA%\Programs\SecureID`. It bundles the Flutter engine and every
 runtime DLL, so the target machine does not need Flutter installed. It creates

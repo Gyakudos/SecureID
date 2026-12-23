@@ -1,14 +1,16 @@
 import '../util/ids.dart';
+import 'card_data.dart';
 import 'passkey.dart';
 import 'totp.dart';
 
-enum VaultItemKind { login, passkey, totp }
+enum VaultItemKind { login, passkey, totp, card }
 
 extension VaultItemKindLabel on VaultItemKind {
   String get label => switch (this) {
     VaultItemKind.login => 'Login',
     VaultItemKind.passkey => 'Passkey',
     VaultItemKind.totp => 'Authenticator',
+    VaultItemKind.card => 'Card',
   };
 }
 
@@ -28,6 +30,7 @@ class VaultItem {
     DateTime? updatedAt,
     this.passkey,
     this.totp,
+    this.card,
   }) : tags = tags ?? <String>[],
        createdAt = createdAt ?? DateTime.now().toUtc(),
        updatedAt = updatedAt ?? DateTime.now().toUtc();
@@ -45,6 +48,7 @@ class VaultItem {
   DateTime updatedAt;
   PasskeyData? passkey;
   TotpData? totp;
+  CardData? card;
 
   static VaultItem newLogin() =>
       VaultItem(id: newId(), kind: VaultItemKind.login, title: '');
@@ -63,9 +67,17 @@ class VaultItem {
     totp: TotpData(),
   );
 
+  static VaultItem newCard() => VaultItem(
+    id: newId(),
+    kind: VaultItemKind.card,
+    title: '',
+    card: CardData(),
+  );
+
   bool get isLogin => kind == VaultItemKind.login;
   bool get isPasskey => kind == VaultItemKind.passkey;
   bool get isTotp => kind == VaultItemKind.totp;
+  bool get isCard => kind == VaultItemKind.card;
 
   /// True when this entry carries a usable authenticator secret, whether it is
   /// a standalone authenticator item or a login with 2FA attached.
@@ -82,6 +94,14 @@ class VaultItem {
       final totp = this.totp;
       if (totp == null) return 'Authenticator';
       return totp.displayLabel;
+    }
+    if (isCard) {
+      final card = this.card;
+      if (card == null) return 'Card';
+      final masked = card.maskedNumber;
+      if (masked.isNotEmpty) return '${card.network} $masked';
+      if (card.holderName.trim().isNotEmpty) return card.holderName.trim();
+      return card.network;
     }
     if (username.trim().isNotEmpty) return username;
     if (url.trim().isNotEmpty) return url;
@@ -106,6 +126,15 @@ class VaultItem {
     if (totp != null) {
       haystack.addAll([totp.issuer, totp.accountName, totp.displayLabel]);
     }
+    final card = this.card;
+    if (card != null) {
+      haystack.addAll([
+        card.holderName,
+        card.brand,
+        card.maskedNumber,
+        card.expiryLabel,
+      ]);
+    }
     return haystack.any((value) => value.toLowerCase().contains(needle));
   }
 
@@ -123,6 +152,7 @@ class VaultItem {
     updatedAt: updatedAt,
     passkey: passkey == null ? null : PasskeyData.fromJson(passkey!.toJson()),
     totp: totp == null ? null : TotpData.fromJson(totp!.toJson()),
+    card: card == null ? null : CardData.fromJson(card!.toJson()),
   );
 
   Map<String, dynamic> toJson() => {
@@ -139,6 +169,7 @@ class VaultItem {
     'updatedAt': updatedAt.toIso8601String(),
     if (passkey != null) 'passkey': passkey!.toJson(),
     if (totp != null) 'totp': totp!.toJson(),
+    if (card != null) 'card': card!.toJson(),
   };
 
   factory VaultItem.fromJson(Map<String, dynamic> json) {
@@ -149,6 +180,7 @@ class VaultItem {
     );
     final rawPasskey = json['passkey'];
     final rawTotp = json['totp'];
+    final rawCard = json['card'];
     return VaultItem(
       id: json['id'] as String? ?? newId(),
       kind: kind,
@@ -177,6 +209,13 @@ class VaultItem {
           : rawTotp is Map
           ? TotpData.fromJson(
               rawTotp.map((key, value) => MapEntry('$key', value)),
+            )
+          : null,
+      card: rawCard is Map<String, dynamic>
+          ? CardData.fromJson(rawCard)
+          : rawCard is Map
+          ? CardData.fromJson(
+              rawCard.map((key, value) => MapEntry('$key', value)),
             )
           : null,
     );

@@ -18,7 +18,7 @@ import 'account_screen.dart';
 import 'item_editor_screen.dart';
 import 'settings_screen.dart';
 
-enum _VaultFilter { all, logins, passkeys, totp, favorites }
+enum _VaultFilter { all, logins, passkeys, totp, cards, favorites }
 
 extension on _VaultFilter {
   String get label => switch (this) {
@@ -26,6 +26,7 @@ extension on _VaultFilter {
     _VaultFilter.logins => 'Logins',
     _VaultFilter.passkeys => 'Passkeys',
     _VaultFilter.totp => '2FA',
+    _VaultFilter.cards => 'Cards',
     _VaultFilter.favorites => 'Favorites',
   };
 
@@ -34,6 +35,7 @@ extension on _VaultFilter {
     _VaultFilter.logins => item.isLogin,
     _VaultFilter.passkeys => item.isPasskey,
     _VaultFilter.totp => item.hasTotp,
+    _VaultFilter.cards => item.isCard,
     _VaultFilter.favorites => item.favorite,
   };
 }
@@ -79,6 +81,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
       VaultItemKind.login => VaultItem.newLogin(),
       VaultItemKind.passkey => VaultItem.newPasskey(),
       VaultItemKind.totp => VaultItem.newTotp(),
+      VaultItemKind.card => VaultItem.newCard(),
     };
     if (!mounted) return;
     await Navigator.of(context).push<bool>(
@@ -395,6 +398,10 @@ class _VaultItemCard extends StatelessWidget {
         Icons.shield_moon_rounded,
         const Color(0xFFFFC46B),
       ),
+      VaultItemKind.card => (
+        Icons.credit_card_rounded,
+        const Color(0xFF7DD3FC),
+      ),
     };
     final title = item.title.isEmpty ? item.kind.label : item.title;
 
@@ -630,11 +637,15 @@ class _EmptyState extends StatelessWidget {
         'Add an authenticator secret to a login and its live code appears '
             'right on the card.',
       ),
+      (false, _VaultFilter.cards) => (
+        Icons.credit_card_rounded,
+        'No cards stored',
+        'Add a card to keep its number, expiry and security code in your vault.',
+      ),
       _ => (
         Icons.lock_outline_rounded,
         'Your vault is empty',
-        'Add a login, a passkey or a standalone authenticator code to get '
-            'started.',
+        'Add a login, passkey, authenticator code or card to get started.',
       ),
     };
 

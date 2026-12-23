@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/card_data.dart';
 import '../../models/passkey.dart';
 import '../../models/totp.dart';
 import '../../models/vault_item.dart';
@@ -46,9 +47,19 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
   late final TextEditingController _totpAccount;
   late final TextEditingController _totpSecret;
 
+  late final TextEditingController _cardHolder;
+  late final TextEditingController _cardNumber;
+  late final TextEditingController _cardExpiryMonth;
+  late final TextEditingController _cardExpiryYear;
+  late final TextEditingController _cardSecurityCode;
+  late final TextEditingController _cardPin;
+  late final TextEditingController _cardBrand;
+
   late bool _favorite;
   bool _obscurePassword = true;
   bool _obscureSecret = true;
+  bool _obscureCardSecurityCode = true;
+  bool _obscureCardPin = true;
   bool _discoverable = true;
   int _passkeyAlgorithm = -7;
   TotpAlgorithm _algorithm = TotpAlgorithm.sha1;
@@ -64,6 +75,7 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
     final item = widget.item;
     final passkey = item.passkey;
     final totp = item.totp;
+    final card = item.card;
 
     _title = TextEditingController(text: item.title);
     _username = TextEditingController(text: item.username);
@@ -92,6 +104,14 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
     _algorithm = totp?.algorithm ?? TotpAlgorithm.sha1;
     _digits = totp?.digits ?? 6;
     _period = totp?.period ?? 30;
+
+    _cardHolder = TextEditingController(text: card?.holderName ?? '');
+    _cardNumber = TextEditingController(text: card?.number ?? '');
+    _cardExpiryMonth = TextEditingController(text: card?.expiryMonth ?? '');
+    _cardExpiryYear = TextEditingController(text: card?.expiryYear ?? '');
+    _cardSecurityCode = TextEditingController(text: card?.securityCode ?? '');
+    _cardPin = TextEditingController(text: card?.pin ?? '');
+    _cardBrand = TextEditingController(text: card?.brand ?? '');
   }
 
   @override
@@ -114,6 +134,13 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
       _totpIssuer,
       _totpAccount,
       _totpSecret,
+      _cardHolder,
+      _cardNumber,
+      _cardExpiryMonth,
+      _cardExpiryYear,
+      _cardSecurityCode,
+      _cardPin,
+      _cardBrand,
     ]) {
       controller.dispose();
     }
@@ -270,6 +297,23 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
           setState(() => _error = exception.message);
           return;
         }
+      case VaultItemKind.card:
+        item.notes = _notes.text;
+        item.card = CardData(
+          holderName: _cardHolder.text.trim(),
+          number: _cardNumber.text.trim(),
+          expiryMonth: _cardExpiryMonth.text.trim(),
+          expiryYear: _cardExpiryYear.text.trim(),
+          securityCode: _cardSecurityCode.text.trim(),
+          pin: _cardPin.text.trim(),
+          brand: _cardBrand.text.trim(),
+        );
+        if (!item.card!.isValid) {
+          setState(() {
+            _error = 'Add a card number or the name on the card.';
+          });
+          return;
+        }
     }
 
     await controller.upsertItem(item);
@@ -285,6 +329,7 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
     VaultItemKind.login => 'login',
     VaultItemKind.passkey => 'passkey',
     VaultItemKind.totp => 'authenticator',
+    VaultItemKind.card => 'card',
   };
 
   @override
@@ -419,6 +464,8 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
                             ),
                           ] else if (_kind == VaultItemKind.passkey)
                             _buildPasskeyFields()
+                          else if (_kind == VaultItemKind.card)
+                            _buildCardFields()
                           else
                             _buildTotpFields(),
                           const SizedBox(height: 20),
@@ -657,6 +704,160 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardFields() {
+    final scheme = Theme.of(context).colorScheme;
+    return _Section(
+      title: 'Card details',
+      child: Column(
+        children: [
+          TextField(
+            controller: _cardHolder,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Name on card',
+              prefixIcon: Icon(Icons.person_outline_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _cardNumber,
+            autocorrect: false,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')),
+            ],
+            style: const TextStyle(fontFamily: 'monospace'),
+            decoration: const InputDecoration(
+              labelText: 'Card number',
+              hintText: '1234 5678 9012 3456',
+              prefixIcon: Icon(Icons.credit_card_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _cardExpiryMonth,
+                  autocorrect: false,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(2),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Month',
+                    hintText: 'MM',
+                    prefixIcon: Icon(Icons.calendar_today_rounded),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _cardExpiryYear,
+                  autocorrect: false,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(4),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Year',
+                    hintText: 'YY or YYYY',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _cardSecurityCode,
+            obscureText: _obscureCardSecurityCode,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            style: const TextStyle(fontFamily: 'monospace'),
+            decoration: InputDecoration(
+              labelText: 'Security code',
+              hintText: 'CVV',
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                tooltip: _obscureCardSecurityCode ? 'Show' : 'Hide',
+                onPressed: () => setState(
+                  () => _obscureCardSecurityCode = !_obscureCardSecurityCode,
+                ),
+                icon: Icon(
+                  _obscureCardSecurityCode
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _cardPin,
+            obscureText: _obscureCardPin,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(12),
+            ],
+            style: const TextStyle(fontFamily: 'monospace'),
+            decoration: InputDecoration(
+              labelText: 'PIN',
+              hintText: 'Optional',
+              prefixIcon: const Icon(Icons.dialpad_rounded),
+              suffixIcon: IconButton(
+                tooltip: _obscureCardPin ? 'Show' : 'Hide',
+                onPressed: () =>
+                    setState(() => _obscureCardPin = !_obscureCardPin),
+                icon: Icon(
+                  _obscureCardPin
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _cardBrand,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Card network / bank',
+              hintText: 'Optional, e.g. Visa or My Bank',
+              prefixIcon: Icon(Icons.account_balance_rounded),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _notes,
+            minLines: 3,
+            maxLines: 8,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Notes',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Card details are stored only in your encrypted vault.',
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
           ),
         ],
       ),
